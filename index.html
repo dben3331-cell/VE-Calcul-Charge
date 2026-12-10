@@ -1,145 +1,742 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Charge EV">
-<title>Simulateur Charge EV</title>
-<style>
-  :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --tesla: #ef4444; --zoe: #3b82f6; --accent: #10b981; }
-  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { background: var(--bg); color: var(--text); margin: 0; padding: 20px 16px 40px; display: flex; flex-direction: column; align-items: center; }
-  .container { width: 100%; max-width: 440px; }
-  h1 { font-size: 1.3rem; text-align: center; margin-bottom: 18px; font-weight: 700; }
-  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
-  .tab { background: var(--card); border: 2px solid transparent; color: var(--muted); padding: 14px 10px; border-radius: 14px; font-weight: 600; font-size: 0.95rem; cursor: pointer; text-align: center; transition: 0.2s; }
-  .tab.active.tesla { border-color: var(--tesla); color: #fff; background: rgba(239, 68, 68, 0.15); }
-  .tab.active.zoe { border-color: var(--zoe); color: #fff; background: rgba(59, 130, 246, 0.15); }
-  .tab span { display: block; font-size: 0.75rem; font-weight: 400; margin-top: 4px; opacity: 0.8; }
-  .card { background: var(--card); border-radius: 18px; padding: 18px; margin-bottom: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
-  .slider-group { margin-bottom: 18px; }
-  .slider-group:last-child { margin-bottom: 0; }
-  .slider-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
-  .slider-header label { font-size: 0.9rem; color: var(--muted); }
-  .slider-header .val { font-size: 1.25rem; font-weight: 700; }
-  input[type=range] { width: 100%; accent-color: var(--accent); height: 6px; border-radius: 5px; background: #334155; }
-  .amp-selector { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
-  .amp-btn { background: #334155; border: none; color: var(--text); padding: 10px 4px; border-radius: 10px; font-size: 0.85rem; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; transition: 0.15s; }
-  .amp-btn span { font-size: 0.7rem; font-weight: 400; opacity: 0.85; margin-top: 2px; }
-  .amp-btn.active { background: var(--accent); color: #064e3b; }
-  .result-box { background: linear-gradient(135deg, #065f46, #047857); border-radius: 18px; padding: 20px; text-align: center; }
-  .result-label { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; color: #a7f3d0; }
-  .result-time { font-size: 2.6rem; font-weight: 800; margin: 6px 0; letter-spacing: -1px; }
-  .result-details { display: flex; justify-content: space-around; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.15); font-size: 0.85rem; color: #d1fae5; }
-  .result-details div strong { display: block; font-size: 1rem; color: #fff; margin-top: 2px; }
-  .note { font-size: 0.75rem; color: var(--muted); text-align: center; margin-top: 14px; line-height: 1.4; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Calcul Charge VE">
+    <title>Calculateur de Charge VE</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --card-border: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-zoe: #0ea5e9;
+            --accent-zoe-glow: rgba(14, 165, 233, 0.25);
+            --accent-tesla: #ef4444;
+            --accent-tesla-glow: rgba(239, 68, 68, 0.25);
+            --success: #10b981;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: env(safe-area-inset-top, 20px) 16px env(safe-area-inset-bottom, 24px) 16px;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        header {
+            text-align: center;
+            padding-top: 8px;
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin: 0;
+            letter-spacing: -0.02em;
+        }
+
+        header p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin: 4px 0 0 0;
+        }
+
+        /* Vehicle Selector */
+        .vehicle-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            background: var(--card-bg);
+            padding: 6px;
+            border-radius: 16px;
+            border: 1px solid var(--card-border);
+        }
+
+        .vehicle-btn {
+            background: transparent;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            padding: 12px 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .vehicle-btn .title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+
+        .vehicle-btn .subtitle {
+            font-size: 0.72rem;
+            line-height: 1.2;
+        }
+
+        .vehicle-btn.active.zoe {
+            background: rgba(14, 165, 233, 0.15);
+            border-color: var(--accent-zoe);
+            box-shadow: 0 0 15px var(--accent-zoe-glow);
+        }
+
+        .vehicle-btn.active.tesla {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: var(--accent-tesla);
+            box-shadow: 0 0 15px var(--accent-tesla-glow);
+        }
+
+        /* Card */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        /* Sliders & Inputs */
+        .battery-control {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .label-row span {
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .pct-badge {
+            font-size: 1.15rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 8px;
+            background: #0f172a;
+            border: 1px solid var(--card-border);
+            min-width: 62px;
+            text-align: center;
+        }
+
+        .slider-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .step-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid var(--card-border);
+            background: #0f172a;
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .step-btn:active {
+            transform: scale(0.94);
+            background: #334155;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #0f172a;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #f8fafc;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+        }
+
+        /* Visual Battery Bar */
+        .battery-bar-container {
+            height: 16px;
+            background: #0f172a;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid var(--card-border);
+        }
+
+        .battery-bar-current {
+            height: 100%;
+            background: #64748b;
+            position: absolute;
+            left: 0;
+            top: 0;
+            transition: width 0.15s ease;
+        }
+
+        .battery-bar-target {
+            height: 100%;
+            background: var(--success);
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0.45;
+            transition: width 0.15s ease;
+        }
+
+        .summary-stats {
+            display: flex;
+            justify-content: space-between;
+            background: #0f172a;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+        }
+
+        .summary-stats div {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .summary-stats .val {
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--text-primary);
+            margin-top: 2px;
+        }
+
+        /* Start Time Input */
+        .time-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        input[type="time"] {
+            background: #0f172a;
+            color: var(--text-primary);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            outline: none;
+        }
+
+        /* Results Table */
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .results-table th {
+            text-align: left;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--card-border);
+            font-weight: 600;
+        }
+
+        .results-table th:last-child,
+        .results-table td:last-child {
+            text-align: right;
+        }
+
+        .results-table td {
+            padding: 13px 4px;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+            vertical-align: middle;
+        }
+
+        .results-table tr:last-child td {
+            border-bottom: none;
+            padding-bottom: 4px;
+        }
+
+        .amp-badge {
+            display: inline-block;
+            font-weight: 700;
+            font-size: 0.95rem;
+            padding: 4px 10px;
+            border-radius: 8px;
+            background: #0f172a;
+            border: 1px solid var(--card-border);
+        }
+
+        .power-sub {
+            display: block;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            margin-top: 3px;
+        }
+
+        .duration-val {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .end-time-val {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--success);
+        }
+
+        .end-day-tag {
+            font-size: 0.7rem;
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            padding: 2px 5px;
+            border-radius: 4px;
+            margin-left: 4px;
+        }
+
+        /* Accordion / Settings for SOH & Efficiency */
+        details {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 12px 16px;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+        }
+
+        summary {
+            font-weight: 600;
+            color: var(--text-primary);
+            cursor: pointer;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .settings-grid {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--card-border);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .setting-item input[type="number"] {
+            width: 72px;
+            background: #0f172a;
+            border: 1px solid var(--card-border);
+            color: var(--text-primary);
+            border-radius: 8px;
+            padding: 6px 8px;
+            text-align: right;
+            font-weight: 600;
+        }
+
+        .note {
+            font-size: 0.74rem;
+            line-height: 1.4;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+    </style>
 </head>
 <body>
+
 <div class="container">
-  <h1>⚡ Temps de charge EV</h1>
-  
-  <div class="tabs">
-    <button class="tab active tesla" onclick="setCar('tesla', this)">Tesla Model Y<span>Batterie LFP 60 kWh</span></button>
-    <button class="tab zoe" onclick="setCar('zoe', this)">Renault Zoé R110<span>Batterie ZE50 (52 kWh)</span></button>
-  </div>
+    <header>
+        <h1>⚡ Programmation Charge VE</h1>
+        <p>Calculateur de durée selon l'intensité (230V)</p>
+    </header>
 
-  <div class="card">
-    <div class="slider-group">
-      <div class="slider-header">
-        <label>Batterie actuelle</label>
-        <span class="val" id="startVal">30 %</span>
-      </div>
-      <input type="range" id="startRange" min="0" max="99" value="30" oninput="update()">
+    <!-- Sélection du véhicule -->
+    <div class="vehicle-selector">
+        <button class="vehicle-btn active zoe" id="btn-zoe" onclick="selectVehicle('zoe')">
+            <span class="title">Renault ZOE R110</span>
+            <span class="subtitle">2020 • 52 kWh • 125 000 km</span>
+        </button>
+        <button class="vehicle-btn tesla" id="btn-tesla" onclick="selectVehicle('tesla')">
+            <span class="title">Tesla Model Y</span>
+            <span class="subtitle">2026 • LFP 60 kWh • 450 km</span>
+        </button>
     </div>
-    <div class="slider-group">
-      <div class="slider-header">
-        <label>Objectif de charge</label>
-        <span class="val" id="endVal">80 %</span>
-      </div>
-      <input type="range" id="endRange" min="1" max="100" value="80" oninput="update()">
-    </div>
-  </div>
 
-  <div class="card">
-    <div class="slider-header" style="margin-bottom:2px;">
-      <label>Intensité sélectionnée</label>
-    </div>
-    <div class="amp-selector">
-      <button class="amp-btn" id="amp8" onclick="setAmp(8, this)">8 A<span>1,8 kW</span></button>
-      <button class="amp-btn" id="amp10" onclick="setAmp(10, this)">10 A<span>2,3 kW</span></button>
-      <button class="amp-btn" id="amp12" onclick="setAmp(12, this)">12 A<span>2,8 kW</span></button>
-      <button class="amp-btn active" id="amp16" onclick="setAmp(16, this)">16 A<span>3,7 kW</span></button>
-    </div>
-  </div>
+    <!-- Réglage des pourcentages -->
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">Niveau de batterie</span>
+            <button onclick="setQuickTarget(100)" style="background:none; border:1px solid var(--card-border); color:var(--text-secondary); border-radius:8px; padding:4px 8px; font-size:0.75rem; cursor:pointer;">Viser 100%</button>
+        </div>
 
-  <div class="result-box">
-    <div class="result-label">Durée estimée de branchement</div>
-    <div class="result-time" id="timeRes">9h 02</div>
-    <div class="result-details">
-      <div>Énergie ajoutée<strong id="kwhRes">+30,0 kWh</strong></div>
-      <div>Fin estimée<strong id="endHourRes">--:--</strong></div>
-    </div>
-  </div>
+        <div class="battery-bar-container">
+            <div class="battery-bar-target" id="bar-target"></div>
+            <div class="battery-bar-current" id="bar-current"></div>
+        </div>
 
-  <p class="note" id="carNote"></p>
+        <!-- Batterie actuelle -->
+        <div class="battery-control">
+            <div class="label-row">
+                <span>Batterie actuelle</span>
+                <span class="pct-badge" id="val-current">25 %</span>
+            </div>
+            <div class="slider-wrapper">
+                <button class="step-btn" onclick="adjustPct('current', -1)">−</button>
+                <input type="range" id="slider-current" min="0" max="99" value="25" oninput="updateFromSlider('current')">
+                <button class="step-btn" onclick="adjustPct('current', 1)">+</button>
+            </div>
+        </div>
+
+        <!-- Batterie souhaitée -->
+        <div class="battery-control">
+            <div class="label-row">
+                <span>Batterie souhaitée</span>
+                <span class="pct-badge" id="val-target" style="color: var(--success);">80 %</span>
+            </div>
+            <div class="slider-wrapper">
+                <button class="step-btn" onclick="adjustPct('target', -1)">−</button>
+                <input type="range" id="slider-target" min="1" max="100" value="80" oninput="updateFromSlider('target')">
+                <button class="step-btn" onclick="adjustPct('target', 1)">+</button>
+            </div>
+        </div>
+
+        <div class="summary-stats">
+            <div>
+                <span style="color:var(--text-secondary); font-size:0.75rem;">Gain souhaité</span>
+                <span class="val" id="stat-delta">+55 %</span>
+            </div>
+            <div>
+                <span style="color:var(--text-secondary); font-size:0.75rem;">Énergie batterie</span>
+                <span class="val" id="stat-kwh-bat">25.7 kWh</span>
+            </div>
+            <div style="text-align:right;">
+                <span style="color:var(--text-secondary); font-size:0.75rem;">Énergie prise (est.)</span>
+                <span class="val" id="stat-kwh-grid">30.3 kWh</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tableau des temps de charge -->
+    <div class="card">
+        <div class="time-row">
+            <span class="card-title">Temps à programmer</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+                <label for="start-time" style="font-size:0.8rem; color:var(--text-secondary);">Début :</label>
+                <input type="time" id="start-time" value="22:00" onchange="calculate()">
+            </div>
+        </div>
+
+        <table class="results-table">
+            <thead>
+                <tr>
+                    <th>Intensité</th>
+                    <th>Durée de charge</th>
+                    <th>Fin estimée</th>
+                </tr>
+            </thead>
+            <tbody id="results-body">
+                <!-- Rempli dynamiquement -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Paramètres avancés (SOH & Rendement) -->
+    <details>
+        <summary>
+            <span>⚙️ Paramètres batterie & pertes</span>
+            <span id="summary-soh">SOH 90% • Rendement 85%</span>
+        </summary>
+        <div class="settings-grid">
+            <div class="setting-item">
+                <span>Capacité nominale (kWh)</span>
+                <input type="number" id="input-cap" step="0.5" min="10" max="120" onchange="saveCustomParams()">
+            </div>
+            <div class="setting-item">
+                <span>État de santé batterie / SOH (%)</span>
+                <input type="number" id="input-soh" step="1" min="50" max="100" onchange="saveCustomParams()">
+            </div>
+            <div class="setting-item">
+                <span>Rendement chargeur (%)</span>
+                <input type="number" id="input-eff" step="1" min="60" max="100" onchange="saveCustomParams()">
+            </div>
+            <div class="note">
+                <strong>Pourquoi ces valeurs ?</strong><br>
+                • <strong>ZOE 2020 (125 000 km) :</strong> SOH estimé à ~90% (46,8 kWh utiles). Le chargeur Caméléon a un rendement plus faible à bas ampérage (~82-86%).<br>
+                • <strong>Tesla Model Y 2026 (LFP 60 kWh) :</strong> SOH estimé à ~99% (59,4 kWh utiles) et rendement AC élevé (~91%).<br>
+                <em>Vous pouvez ajuster ces chiffres si vous connaissez votre SOH exact.</em>
+            </div>
+        </div>
+    </details>
 </div>
 
 <script>
-  let car = 'tesla';
-  let amps = 16;
-  const specs = {
-    tesla: { cap: 60, eff: 0.90, note: "Tesla Model Y LFP : intègre ~10% de pertes de conversion AC. En déplacement, utilisez 8A ou 10A sur une prise domestique classique non renforcée." },
-    zoe:   { cap: 52, eff: 0.85, note: "Zoé R110 : intègre ~15% de pertes (chargeur Caméléon à faible intensité). À 8A ou 10A, le rendement de la Zoé baisse encore légèrement (~20% de pertes)." }
-  };
+    // Profils par défaut des véhicules
+    const defaultProfiles = {
+        zoe: {
+            name: 'Renault ZOE R110',
+            nominalCap: 52.0,
+            soh: 90,        // 125 000 km -> ~90% de capacité restante
+            efficiency: 84, // Le chargeur Caméléon de la ZOE a des pertes notables en monophasé 8A-16A
+            defaultTarget: 80
+        },
+        tesla: {
+            name: 'Tesla Model Y LFP',
+            nominalCap: 60.0,
+            soh: 99,        // Véhicule 2026 récent
+            efficiency: 91, // Très bon rendement du chargeur embarqué Tesla
+            defaultTarget: 100 // Recommandation LFP
+        }
+    };
 
-  function setCar(selected, el) {
-    car = selected;
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    el.classList.add('active');
-    update();
-  }
+    // Charger depuis localStorage si modifié par l'utilisateur
+    let profiles = JSON.parse(localStorage.getItem('ve_profiles')) || JSON.parse(JSON.stringify(defaultProfiles));
+    let currentVehicle = localStorage.getItem('ve_selected') || 'zoe';
 
-  function setAmp(a, el) {
-    amps = a;
-    document.querySelectorAll('.amp-btn').forEach(b => b.classList.remove('active'));
-    el.classList.add('active');
-    update();
-  }
+    const amperages = [8, 10, 12, 16];
+    const voltage = 230; // Tension secteur standard France
 
-  function update() {
-    let s = parseInt(document.getElementById('startRange').value);
-    let e = parseInt(document.getElementById('endRange').value);
-    if (e <= s) { e = Math.min(100, s + 1); document.getElementById('endRange').value = e; }
-    document.getElementById('startVal').innerText = s + ' %';
-    document.getElementById('endVal').innerText = e + ' %';
+    function init() {
+        // Initialiser l'heure de début à l'heure actuelle arrondie ou 22:00
+        const savedStart = localStorage.getItem('ve_start_time');
+        if (savedStart) {
+            document.getElementById('start-time').value = savedStart;
+        }
+        selectVehicle(currentVehicle, true);
+    }
 
-    // Ajustement léger du rendement de la Zoé si très faible ampérage (8A/10A)
-    let efficiency = specs[car].eff;
-    if (car === 'zoe' && amps <= 10) efficiency = 0.80;
-    if (car === 'tesla' && amps <= 8) efficiency = 0.88;
+    function selectVehicle(v, isInit = false) {
+        currentVehicle = v;
+        localStorage.setItem('ve_selected', v);
 
-    const kwhNeeded = ((e - s) / 100) * specs[car].cap;
-    const kwWall = (amps * 230) / 1000;
-    const kwNet = kwWall * efficiency;
-    const hoursTotal = kwhNeeded / kwNet;
+        document.getElementById('btn-zoe').classList.toggle('active', v === 'zoe');
+        document.getElementById('btn-tesla').classList.toggle('active', v === 'tesla');
 
-    const h = Math.floor(hoursTotal);
-    const m = Math.round((hoursTotal - h) * 60);
-    document.getElementById('timeRes').innerText = `${h}h ${m < 10 ? '0' + m : m}`;
-    document.getElementById('kwhRes').innerText = `+${kwhNeeded.toFixed(1).replace('.', ',')} kWh`;
-    document.getElementById('carNote').innerText = specs[car].note;
+        const p = profiles[v];
+        document.getElementById('input-cap').value = p.nominalCap;
+        document.getElementById('input-soh').value = p.soh;
+        document.getElementById('input-eff').value = p.efficiency;
 
-    const now = new Date();
-    now.setMinutes(now.getMinutes() + Math.round(hoursTotal * 60));
-    const endH = now.getHours().toString().padStart(2, '0');
-    const endM = now.getMinutes().toString().padStart(2, '0');
-    document.getElementById('endHourRes').innerText = `${endH}h${endM}`;
-  }
+        if (!isInit) {
+            // Ajuster la cible par défaut (80% Zoe, 100% Tesla LFP) si cohérent avec le niveau actuel
+            const cur = parseInt(document.getElementById('slider-current').value);
+            const newTarget = Math.max(cur + 5, p.defaultTarget);
+            document.getElementById('slider-target').value = Math.min(100, newTarget);
+        }
 
-  setCar('tesla', document.querySelector('.tab.tesla'));
+        calculate();
+    }
+
+    function saveCustomParams() {
+        const p = profiles[currentVehicle];
+        p.nominalCap = parseFloat(document.getElementById('input-cap').value) || defaultProfiles[currentVehicle].nominalCap;
+        p.soh = parseFloat(document.getElementById('input-soh').value) || defaultProfiles[currentVehicle].soh;
+        p.efficiency = parseFloat(document.getElementById('input-eff').value) || defaultProfiles[currentVehicle].efficiency;
+        localStorage.setItem('ve_profiles', JSON.stringify(profiles));
+        calculate();
+    }
+
+    function updateFromSlider(type) {
+        let cur = parseInt(document.getElementById('slider-current').value);
+        let tgt = parseInt(document.getElementById('slider-target').value);
+
+        if (type === 'current' && cur >= tgt) {
+            tgt = Math.min(100, cur + 1);
+            document.getElementById('slider-target').value = tgt;
+        } else if (type === 'target' && tgt <= cur) {
+            cur = Math.max(0, tgt - 1);
+            document.getElementById('slider-current').value = cur;
+        }
+        calculate();
+    }
+
+    function adjustPct(type, delta) {
+        const slider = document.getElementById('slider-' + type);
+        let val = parseInt(slider.value) + delta;
+        val = Math.max(parseInt(slider.min), Math.min(parseInt(slider.max), val));
+        slider.value = val;
+        updateFromSlider(type);
+    }
+
+    function setQuickTarget(val) {
+        const cur = parseInt(document.getElementById('slider-current').value);
+        if (val <= cur) {
+            document.getElementById('slider-current').value = val - 1;
+        }
+        document.getElementById('slider-target').value = val;
+        calculate();
+    }
+
+    function formatDuration(hoursFloat) {
+        if (hoursFloat <= 0) return "0h 00m";
+        const totalMinutes = Math.round(hoursFloat * 60);
+        const h = Math.floor(totalMinutes / 60);
+        const m = totalMinutes % 60;
+        return `${h}h ${m.toString().padStart(2, '0')}m`;
+    }
+
+    function formatEndTime(startTimeStr, durationHours) {
+        if (!startTimeStr) return "--:--";
+        const [startH, startM] = startTimeStr.split(':').map(Number);
+        const startTotalMin = startH * 60 + startM;
+        const durationMin = Math.round(durationHours * 60);
+        const endTotalMin = startTotalMin + durationMin;
+
+        const daysAdded = Math.floor(endTotalMin / 1440);
+        const remMin = endTotalMin % 1440;
+        const endH = Math.floor(remMin / 60);
+        const endM = remMin % 60;
+
+        const timeFormatted = `${endH.toString().padStart(2, '0')}h${endM.toString().padStart(2, '0')}`;
+        if (daysAdded === 1) {
+            return `${timeFormatted} <span class="end-day-tag">J+1</span>`;
+        } else if (daysAdded > 1) {
+            return `${timeFormatted} <span class="end-day-tag">J+${daysAdded}</span>`;
+        }
+        return timeFormatted;
+    }
+
+    function calculate() {
+        const cur = parseInt(document.getElementById('slider-current').value);
+        const tgt = parseInt(document.getElementById('slider-target').value);
+        const deltaPct = Math.max(0, tgt - cur);
+
+        // Mise à jour visuelle des jauges
+        document.getElementById('val-current').textContent = `${cur} %`;
+        document.getElementById('val-target').textContent = `${tgt} %`;
+        document.getElementById('bar-current').style.width = `${cur}%`;
+        document.getElementById('bar-target').style.width = `${tgt}%`;
+        document.getElementById('stat-delta').textContent = `+${deltaPct} %`;
+
+        const p = profiles[currentVehicle];
+        document.getElementById('summary-soh').textContent = `SOH ${p.soh}% • Rendement ${p.efficiency}%`;
+
+        // Calcul de l'énergie réelle à ajouter dans la batterie
+        const usableCap = p.nominalCap * (p.soh / 100);
+        const energyToBattery = usableCap * (deltaPct / 100);
+
+        // Énergie tirée à la prise (en tenant compte du rendement du chargeur)
+        // Note: à 8A sur ZOE, le rendement est encore un peu plus bas, on applique un léger facteur réaliste
+        const baseEff = p.efficiency / 100;
+        const energyFromGridAvg = energyToBattery / baseEff;
+
+        document.getElementById('stat-kwh-bat').textContent = `${energyToBattery.toFixed(1)} kWh`;
+        document.getElementById('stat-kwh-grid').textContent = `${energyFromGridAvg.toFixed(1)} kWh`;
+
+        const startTimeStr = document.getElementById('start-time').value;
+        localStorage.setItem('ve_start_time', startTimeStr);
+
+        const tbody = document.getElementById('results-body');
+        tbody.innerHTML = '';
+
+        amperages.forEach(amp => {
+            const powerKw = (voltage * amp) / 1000;
+
+            // Ajustement subtil du rendement selon l'ampérage (pertes fixes ~250-350W pendant la charge)
+            let effMultiplier = 1.0;
+            if (currentVehicle === 'zoe') {
+                if (amp === 8) effMultiplier = 0.94;
+                if (amp === 10) effMultiplier = 0.97;
+                if (amp === 16) effMultiplier = 1.02;
+            } else {
+                if (amp === 8) effMultiplier = 0.97;
+                if (amp === 16) effMultiplier = 1.01;
+            }
+
+            const effectiveEff = Math.min(0.96, baseEff * effMultiplier);
+            const gridKwh = energyToBattery / effectiveEff;
+            let durationHours = gridKwh / powerKw;
+
+            // Ajout d'environ 15 min si cible = 100% pour l'équilibrage des cellules (surtout LFP)
+            if (tgt === 100 && deltaPct > 0) {
+                durationHours += (currentVehicle === 'tesla' ? 0.30 : 0.25);
+            }
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>
+                    <span class="amp-badge">${amp} A</span>
+                    <span class="power-sub">${powerKw.toFixed(2)} kW</span>
+                </td>
+                <td>
+                    <span class="duration-val">${formatDuration(durationHours)}</span>
+                </td>
+                <td>
+                    <span class="end-time-val">${formatEndTime(startTimeStr, durationHours)}</span>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    init();
 </script>
 </body>
 </html>
